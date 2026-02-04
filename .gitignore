@@ -6,6 +6,12 @@ __pycache__/
 # C extensions
 *.so
 
+# User
+*.tar
+library/ffmpeg/
+library/mediamtx/
+.idea/
+
 # Distribution / packaging
 .Python
 build/
