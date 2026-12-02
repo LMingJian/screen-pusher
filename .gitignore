@@ -10,6 +10,8 @@ __pycache__/
 *.tar
 library/ffmpeg/
 library/mediamtx/
+library/screen-capture/
+.workbuddy/
 .idea/
 
 # Distribution / packaging

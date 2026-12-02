@@ -53,3 +53,23 @@
 -pix_fmt yuv420p
 -f rtsp rtsp://localhost:8554/desktop
 ```
+
+如需推送音频，请在 `ffmpeg.txt` 写入：
+
+```
+-f dshow
+-i video="screen-capture-recorder"
+-f dshow
+-i audio="virtual-audio-capturer"
+-vcodec libx264
+-preset fast
+-tune zerolatency
+-pix_fmt yuv420p
+-b:v 2000k
+-maxrate 3000k
+-bufsize 6000k
+-acodec aac
+-b:a 128k
+-rtsp_transport tcp
+-f rtsp rtsp://localhost:8554/desktop
+```

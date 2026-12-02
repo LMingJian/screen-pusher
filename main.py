@@ -2,6 +2,7 @@ import subprocess
 import os
 import sys
 import time
+import shlex
 
 import pystray
 from PIL import Image
@@ -106,7 +107,7 @@ class MediaStreamer:
     def start_mediamtx(self):
         mediamtx_cmd = [self.mediamtx_exe, self.mediamtx_conf]
         if self.mediamtx_process and self.mediamtx_process.poll() is None:
-            self.show_message('MediaMTX is already running.', 'None')
+            logging.info("MediaMTX is already running, skip.")
             return
         try:
             self.mediamtx_process = subprocess.Popen(
@@ -132,21 +133,29 @@ class MediaStreamer:
     def start_ffmpeg(self):
         """启动推流服务"""
         if os.path.exists("ffmpeg.txt"):
-            ffmpeg_txt = None
             with open('ffmpeg.txt', 'r', encoding='utf-8') as f:
-                ffmpeg_txt = f.readlines()
-            ffmpeg_data = ' '.join([item.strip() for item in ffmpeg_txt])
-            ffmpeg_cmd = f'{self.ffmpeg_exe} {ffmpeg_data}'
+                ffmpeg_data = ' '.join([item.strip() for item in f.readlines()])
+            ffmpeg_cmd = [self.ffmpeg_exe] + shlex.split(ffmpeg_data)
         else:
-            ffmpeg_cmd = (rf'{self.ffmpeg_exe} -f dshow -i video="screen-capture-recorder" '
-                          r'-vcodec libx264 -preset fast -tune zerolatency -pix_fmt yuv420p '
-                          r'-b:v 2000k -maxrate 3000k -bufsize 6000k -rtsp_transport tcp '
-                          r'-f rtsp rtsp://localhost:8554/desktop')
+            ffmpeg_cmd = [
+                self.ffmpeg_exe,
+                '-f', 'dshow',
+                '-i', 'video=screen-capture-recorder',
+                '-vcodec', 'libx264',
+                '-preset', 'fast',
+                '-tune', 'zerolatency',
+                '-pix_fmt', 'yuv420p',
+                '-b:v', '2000k',
+                '-maxrate', '3000k',
+                '-bufsize', '6000k',
+                '-rtsp_transport', 'tcp',
+                '-f', 'rtsp',
+                'rtsp://localhost:8554/desktop',
+            ]
         try:
             with open('ffmpeg.log', 'w') as log_file:
                 self.ffmpeg_process = subprocess.Popen(
                     ffmpeg_cmd,
-                    shell=True,
                     stdout=log_file,
                     stderr=log_file,
                     creationflags=subprocess.CREATE_NO_WINDOW
@@ -207,10 +216,7 @@ class MediaStreamer:
     def exit_app(self):
         """退出应用程序"""
         self.stop_stream()
-        while (self.mediamtx_process is not None) and (self.ffmpeg_process is not None):
-            pass
         self.tray_icon.stop()
-        # sys.exit(0)
 
     def run(self):
         """主运行方法"""
