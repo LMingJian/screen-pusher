@@ -20,7 +20,9 @@
 
 # 开机自启
 
-对于 Windows 系统，前往 `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp` 添加程序 `ScreenPusher.exe` 的**快捷方式**来实现开机自启动。
+~~对于 Windows 系统，前往 `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp` 添加程序 `ScreenPusher.exe` 的快捷方式来实现开机自启动。~~
+
+已通过 Inno Setup 打包时写入注册表自启。
 
 # RTSP 地址
 
@@ -38,7 +40,7 @@
 
 # 特别的
 
-可以通过编写 `ffmpeg.txt` 来自定义 ffmpeg 推流参数，txt 文件的参数格式如下：
+可以通过编写 `ffmpeg.txt`（位于 `%LOCALAPPDATA%\ScreenPusher`）来自定义 ffmpeg 推流参数，txt 文件的参数格式如下：
 
 ```angular2html
 -f dshow
@@ -56,7 +58,7 @@
 
 如需推送音频，请在 `ffmpeg.txt` 写入：
 
-```
+```angular2html
 -f dshow
 -i video="screen-capture-recorder"
 -f dshow
@@ -72,4 +74,22 @@
 -b:a 128k
 -rtsp_transport tcp
 -f rtsp rtsp://localhost:8554/desktop
+```
+
+# 打包
+
+首先通过 pyinstaller 打包为可执行文件。
+
+```powershell
+pyinstaller --onefile --windowed --clean `
+  --name=ScreenPusher `
+  --icon=resource/live.ico `
+  --version-file=file_version_info.txt `
+  main.py
+```
+
+接着通过 Inno Setup 将应用和依赖一起打包。
+
+```powershell
+& "D:\Program Files\Inno Setup 7\ISCC.exe" setup.iss
 ```

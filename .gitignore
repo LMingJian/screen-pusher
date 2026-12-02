@@ -11,6 +11,7 @@ __pycache__/
 library/ffmpeg/
 library/mediamtx/
 library/screen-capture/
+installer/
 .workbuddy/
 .idea/
 

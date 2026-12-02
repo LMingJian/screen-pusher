@@ -12,11 +12,22 @@ import logging
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QMessageBox, QApplication
 
+if getattr(sys, 'frozen', False):
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+APP_DATA_DIR = os.path.join(os.environ['LOCALAPPDATA'], 'ScreenPusher')
+os.makedirs(APP_DATA_DIR, exist_ok=True)
+LOG_FILE = os.path.join(APP_DATA_DIR, 'screen-pusher.log')
+FFMPEG_LOG = os.path.join(APP_DATA_DIR, 'ffmpeg.log')
+FFMPEG_CONF = os.path.join(APP_DATA_DIR, 'ffmpeg.txt')
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
-    handlers=[logging.FileHandler('screen-pusher.log', encoding='utf-8', mode='a')],
+    handlers=[logging.FileHandler(LOG_FILE, encoding='utf-8', mode='a')],
 )
 
 class MediaStreamer:
@@ -26,12 +37,10 @@ class MediaStreamer:
         self.ffmpeg_process = None
         self.tray_icon = None
 
-        self.ffmpeg_exe = r'.\library\ffmpeg\bin\ffmpeg.exe'
-
-        self.mediamtx_exe = r'.\library\mediamtx\mediamtx.exe'
-        self.mediamtx_conf = '.\library\mediamtx\mediamtx.yml'
-
-        self.icon_path = './resource/live.ico'
+        self.ffmpeg_exe = os.path.join(BASE_DIR, 'library', 'ffmpeg', 'bin', 'ffmpeg.exe')
+        self.mediamtx_exe = os.path.join(BASE_DIR, 'library', 'mediamtx', 'mediamtx.exe')
+        self.mediamtx_conf = os.path.join(BASE_DIR, 'library', 'mediamtx', 'mediamtx.yml')
+        self.icon_path = os.path.join(BASE_DIR, 'resource', 'live.ico')
 
     def create_tray_icon(self):
         """创建系统托盘图标"""
@@ -122,8 +131,12 @@ class MediaStreamer:
             ret_code = self.mediamtx_process.poll()
             if ret_code is not None and ret_code != 0:
                 _, stderr = self.mediamtx_process.communicate()
-                error_msg = stderr.decode('utf-8') if stderr else "Unknown error occurred"
-                self.show_message(str(error_msg), 'None')
+                if stderr:
+                    error_msg = stderr.decode('utf-8', errors='replace').strip()
+                else:
+                    error_msg = (f"MediaMTX 启动失败，退出码：{ret_code}。"
+                                 f"请检查端口 8554 是否被占用，以及配置文件路径是否正确。")
+                self.show_message(error_msg, 'None')
                 raise RuntimeError(error_msg)
         except Exception as e:
             logging.info(f"Error: {str(e)}")
@@ -132,8 +145,8 @@ class MediaStreamer:
 
     def start_ffmpeg(self):
         """启动推流服务"""
-        if os.path.exists("ffmpeg.txt"):
-            with open('ffmpeg.txt', 'r', encoding='utf-8') as f:
+        if os.path.exists(FFMPEG_CONF):
+            with open(FFMPEG_CONF, 'r', encoding='utf-8') as f:
                 ffmpeg_data = ' '.join([item.strip() for item in f.readlines()])
             ffmpeg_cmd = [self.ffmpeg_exe] + shlex.split(ffmpeg_data)
         else:
@@ -153,7 +166,7 @@ class MediaStreamer:
                 'rtsp://localhost:8554/desktop',
             ]
         try:
-            with open('ffmpeg.log', 'w') as log_file:
+            with open(FFMPEG_LOG, 'w') as log_file:
                 self.ffmpeg_process = subprocess.Popen(
                     ffmpeg_cmd,
                     stdout=log_file,
